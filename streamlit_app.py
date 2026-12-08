@@ -1,6 +1,7 @@
 """Entry point: streamlit run streamlit_app.py"""
 from pathlib import Path
 import os
+import hashlib
 import re
 
 import streamlit as st
@@ -27,7 +28,8 @@ def setting(name, default=""):
         return os.environ.get(name, default)
 
 @st.cache_resource(show_spinner=False)
-def make_service(database_url, data_path, event_key, password, allow_local):
+def make_service(database_url, data_path, event_key, password, allow_local, engine_revision):
+    # A code update must not reuse a cached service instance running the old engine.
     return GameService(Store(data_path, database_url, event_key), password, allow_local)
 
 @st.cache_resource(show_spinner=False)
@@ -36,7 +38,8 @@ def component_definition():
 
 allow_local = str(setting("ALLOW_LOCAL_STORAGE", False)).lower() in ("true", "1", "yes")
 service = make_service(str(setting("DATABASE_URL")), str(setting("DATA_PATH", ROOT / ".runtime/event.sqlite3")),
-                       str(setting("EVENT_KEY", "clinico-christmas-2026")), str(setting("ADMIN_PASSWORD")), allow_local)
+                       str(setting("EVENT_KEY", "clinico-christmas-2026")), str(setting("ADMIN_PASSWORD")), allow_local,
+                       hashlib.sha256((ROOT / "engine.py").read_bytes()).hexdigest())
 session = st.session_state.setdefault("clinico_auth", {})
 responses = st.session_state.setdefault("clinico_responses", {})
 request = st.session_state.get("clinico_game_ui")

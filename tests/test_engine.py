@@ -61,6 +61,26 @@ class GameTests(unittest.TestCase):
         for _ in range(2):
             self.assertEqual(self.call("claim", {"id": draw["id"], "kind": "badge"})[0], 200)
         self.assertEqual(self.call("status")[1]["badges"], 19)
+    def test_normal_demo_has_twenty_percent_odds_and_no_debit(self):
+        before = self.call("status")[1]
+        for payload in ({}, {"win": False}):
+            self.service.rng = lambda: .199999
+            status, response = self.call("demo", payload, {})
+            self.assertEqual(status, 200)
+            self.assertTrue(response["draw"]["win"])
+            self.assertEqual(len(set(response["draw"]["patterns"])), 1)
+            self.service.rng = lambda: .2
+            status, response = self.call("demo", payload, {})
+            self.assertEqual(status, 200)
+            self.assertFalse(response["draw"]["win"])
+            self.assertGreater(len(set(response["draw"]["patterns"])), 1)
+        self.service.rng = lambda: .9999
+        self.assertTrue(self.call("demo", {"win": True}, {})[1]["draw"]["win"])
+        after = self.call("status")[1]
+        self.assertEqual(before["config"], after["config"])
+        self.assertEqual(before["draws"], after["draws"])
+        self.assertEqual(before["revision"], after["revision"])
+
     def test_authorization_and_stale_save(self):
         self.assertEqual(self.call("save", {"config": self.config, "revision": 0}, {})[0], 401)
         status = self.call("status")[1]

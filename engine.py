@@ -179,8 +179,8 @@ class GameService:
                 for group in config["groups"]:
                     for item in group:
                         item["stock"] = 100
-                config["odds"] = 100 if data.get("win") else 0
-                return 200, {"draw": pick_draw(config, 1, secrets.token_hex(20)), "demo": True}
+                config["odds"] = 100 if data.get("win") is True else ODDS
+                return 200, {"draw": pick_draw(config, 1, secrets.token_hex(20), self.rng), "demo": True}
             with self.store.transaction() as (revision, state):
                 result, status = self._action(action, data, session, revision, state)
             return status, result
