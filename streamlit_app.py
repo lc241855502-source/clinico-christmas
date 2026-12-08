@@ -13,6 +13,7 @@ st.set_page_config(page_title="科林圣诞盲盒特调", page_icon="🎄", layo
 st.markdown("""<style>
 header[data-testid="stHeader"], [data-testid="stToolbar"], footer {display:none!important;}
 .block-container {padding:0!important;max-width:100%!important;}
+[data-testid="stVerticalBlock"] {gap:0!important;}
 [data-testid="stAppViewContainer"] {overflow:hidden;}
 [data-testid="stMainBlockContainer"] {padding:0!important;max-width:100%!important;}
 [data-testid="stElementContainer"]:has(iframe) {margin:0!important;}
