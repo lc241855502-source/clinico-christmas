@@ -1,9 +1,9 @@
 import { useId } from 'react';
-export const FRUIT_COLORS:Record<string,[string,string]>={'芋圆':['#caa5df','#a67ac6'],'芒果':['#ffc64d','#ee922c'],'哈密瓜':['#d6e99a','#9bbf61'],'菠萝':['#fce77c','#e6bb3e']};
+export const FRUIT_COLORS:Record<string,[string,string]>={'芒果':['#ffc64d','#ee922c'],'哈密瓜':['#d6e99a','#9bbf61'],'菠萝':['#fce77c','#e6bb3e']};
 export function DrinkIllustration({ingredients}:{ingredients?:string[]}) {
  const id=useId().replace(/:/g,'');const key=(value:string)=>`${id}-${value}`;
- const [garnish,sweet,chewy,fruit]=ingredients||['玫瑰花碎','红豆','葡萄干','芋圆'];
- const [light,dark]=FRUIT_COLORS[fruit]||FRUIT_COLORS['芋圆'];
+ const [garnish,sweet,chewy,fruit]=ingredients||['玫瑰花碎','红豆','葡萄干','芒果'];
+ const [light,dark]=FRUIT_COLORS[fruit]||FRUIT_COLORS['芒果'];
  const description=`${garnish}、${sweet}、${chewy}、${fruit}四果汤效果示意`;
  const pieces=Array.from({length:12},(_,i)=>({x:74+(i*37)%131,y:122+(i*19)%56}));
  return <svg className="drink-illustration" viewBox="0 0 280 300" role="img" aria-label={ingredients?description:'圣诞四果汤效果示意，等待抽取'} data-garnish={garnish} data-sweet={sweet} data-chewy={chewy} data-fruit={fruit}>
@@ -30,7 +30,7 @@ export function DrinkIllustration({ingredients}:{ingredients?:string[]}) {
    <ellipse cx="140" cy="116" rx="99" ry="32" fill="#fff4d4" stroke="#c6bca4" strokeWidth="2"/>
    <ellipse cx="140" cy="116" rx="91" ry="25" fill="#f4e0ae"/>
    <g data-layer="fruit" data-ingredient={fruit}>{pieces.map(({x,y},i)=>fruit==='芋圆'?<g key={i}><ellipse cx={x} cy={y} rx="12" ry="10" fill={i%3===0?'#efb56d':i%3===1?'#cba6df':'#efe2b4'} stroke={i%3===1?'#ad85bd':'#caa476'} strokeWidth=".7"/><ellipse cx={x-3} cy={y-3} rx="4" ry="2" fill="#ffffff" opacity=".45"/></g>:<g key={i} transform={`translate(${x} ${y}) rotate(${i*23-18})`}><path d="m-11-8 19-3 7 14-15 9-14-9Z" fill={`url(#${key('fruit')})`} stroke={dark} strokeWidth="1"/><path d="m-8-6 14-2 6 10-13 6Z" fill={light} opacity=".65"/>{fruit==='菠萝'&&<path d="m-6-4 11 9m-2-11-6 12m-3-7 12-2" stroke="#ca9d36" strokeWidth=".7"/>}</g>)}</g>
-   <g data-layer="chewy" data-ingredient={chewy}>{Array.from({length:14},(_,i)=>{const x=69+(i*43)%144,y=112+(i*11)%31;return chewy==='爆爆珠'?<g key={i}><circle cx={x} cy={y} r="6.5" fill={`url(#${key('boba')})`} stroke="#dc9951" strokeWidth=".7"/><circle cx={x-2} cy={y-2} r="1.6" fill="#ffffff" opacity=".8"/></g>:<g key={i} transform={`translate(${x} ${y}) rotate(${i*37})`}><ellipse rx="4.5" ry="6" fill={i%2?'#605041':'#7e5f45'}/><path d="m-1-3 2 5" stroke="#ad9071" strokeWidth=".8"/></g>})}</g>
+   <g data-layer="chewy" data-ingredient={chewy}>{Array.from({length:14},(_,i)=>{const x=69+(i*43)%144,y=112+(i*11)%31;return chewy==='芋圆'?<g key={i}><ellipse cx={x} cy={y} rx="10" ry="8" fill={i%2?'#cba6df':'#edb570'} stroke={i%2?'#ac83c1':'#cf9b60'} strokeWidth=".8"/><ellipse cx={x-3} cy={y-3} rx="3" ry="1.5" fill="#ffffff" opacity=".5"/></g>:chewy==='爆爆珠'?<g key={i}><circle cx={x} cy={y} r="6.5" fill={`url(#${key('boba')})`} stroke="#dc9951" strokeWidth=".7"/><circle cx={x-2} cy={y-2} r="1.6" fill="#ffffff" opacity=".8"/></g>:<g key={i} transform={`translate(${x} ${y}) rotate(${i*37})`}><ellipse rx="4.5" ry="6" fill={i%2?'#605041':'#7e5f45'}/><path d="m-1-3 2 5" stroke="#ad9071" strokeWidth=".8"/></g>})}</g>
    <g data-layer="garnish" data-ingredient={garnish}>{Array.from({length:26},(_,i)=>{const x=75+(i*31)%127,y=105+(i*13)%38;return garnish==='玫瑰花碎'?<path key={i} d="M-4 0Q-2-5 3-3L5 1Q0 5-4 0Z" fill={['#b14766','#d87a90','#a33451'][i%3]} transform={`translate(${x} ${y}) rotate(${i*41}) scale(.7)`}/>:<g key={i} transform={`translate(${x} ${y}) rotate(${i*43})`}><path d="m-3-2 5-1 2 4-5 2Z" fill="#b84b39"/><path d="m-1-1 2 1-1 2Z" fill="#e3b36e"/></g>})}</g>
    <path d="M55 136Q66 210 87 225" fill="none" stroke="#ffffff" strokeWidth="5" opacity=".65" strokeLinecap="round"/>
    <path d="M230 139q-5 53-23 77" fill="none" stroke="#ffffff" strokeWidth="2" opacity=".6" strokeLinecap="round"/>

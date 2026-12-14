@@ -16,3 +16,31 @@ html,body{min-height:100%;width:100%}#root{min-height:100dvh}.topbar{height:54px
 .game.single-screen .ingredients-card p{font-size:15px;line-height:2.15;margin-top:3px}
 .game.single-screen .ingredients-card strong{font-size:14px}
 .game.single-screen .ingredients-card h2{margin-bottom:8px}
+/* Direct-play layout: fixed tracks, bounded cards and a separate footer row. */
+.game.single-screen{grid-template-rows:144px 384px 32px 260px 66px;row-gap:12px;padding:18px 70px}
+.game.single-screen .hero{height:144px}
+.game.single-screen .hero .brand-logo{width:210px;height:58px;margin-bottom:2px}
+.game.single-screen .hero h1{font-size:42px;line-height:1.35}
+.game.single-screen .hero p{font-size:15px;line-height:1.6}
+.game.single-screen .machine-wrap,.game.single-screen .machine{height:384px}
+.game.single-screen .reels{height:230px}
+.game.single-screen .coin{width:148px;height:148px;max-width:148px}
+.game.single-screen .reel-title{padding:9px 3px;margin-bottom:7px}
+.game.single-screen .reel-caption{font-size:10px;margin-top:5px}
+.game.single-screen .machine-controls{padding:14px 0 2px}
+.game.single-screen .spin-button{height:58px;font-size:26px}
+.game.single-screen .machine-footer{margin-top:9px;font-size:11px}
+.game.single-screen .bottom-grid{height:260px;min-height:0;align-items:stretch}
+.game.single-screen .recipe-card,.game.single-screen .ingredients-card,.game.single-screen .drink-card{height:260px;min-height:0;max-height:260px;overflow:hidden}
+.game.single-screen .recipe-card{padding:18px 23px;justify-content:center}
+.game.single-screen .recipe-card .section-label{font-size:10px;line-height:1.5;margin-bottom:4px}
+.game.single-screen .recipe-card h2{font-size:22px;line-height:1.35;margin:0 0 8px}
+.game.single-screen .recipe-card .recipe{font-size:22px;line-height:1.45;margin:0;overflow-wrap:anywhere}
+.game.single-screen .recipe-card .luck{font-size:13px;line-height:1.5;margin-top:8px}
+.game.single-screen .recipe-card .receipt-note{font-size:12px;line-height:1.5;margin-top:6px}
+.game.single-screen .game-foot{position:relative;min-height:0;height:66px;overflow:hidden;align-self:stretch;padding-top:7px;margin:0}
+.game.single-screen .game-foot>p{margin-top:8px;font-size:13px;line-height:1.5}
+.game.single-screen .status-line{font-size:13px;line-height:1.5;max-height:32px;overflow:hidden}
+.game.single-screen .drink-illustration{height:228px;width:184px;left:-6px;bottom:5px}
+.top-actions .draw-rate{font-size:13px;color:#866a37;padding:0 9px}
+@media(max-width:700px){.top-actions .draw-rate{display:none}}
