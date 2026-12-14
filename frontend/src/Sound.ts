@@ -1,4 +1,4 @@
-export const MUSIC_TEMPO=144;
+export const MUSIC_TEMPO=172;
 export const STOP_PITCHES=[659.25,783.99,987.77,1174.66,1567.98];
 export const STOP_LEVELS=[.065,.083,.105,.132,.17];
 export const REVEAL_GAPS=[210,270,340,440,180];

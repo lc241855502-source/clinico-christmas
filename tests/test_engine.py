@@ -38,21 +38,20 @@ class GameTests(unittest.TestCase):
         self.assertEqual(status["count"], 50)
         self.assertEqual(sum(d["win"] for d in status["draws"]), 20)
         self.assertEqual(status["badges"], 0)
-        self.assertEqual(sum(v["stock"] for v in status["config"]["groups"][0]), 2950)
+        self.assertEqual(sum(v["stock"] for v in status["config"]["groups"][0]), 1950)
         self.assertTrue(all(status == 200 for status, _ in values))
         self.assertTrue(all(len(set(d["patterns"])) > 1 for d in status["draws"][20:]))
         config = status["config"]
         config["badgeStock"] = 1
         self.assertEqual(self.call("save", {"config": config, "revision": status["revision"]})[0], 400)
-    def test_exhausted_strawberry_keeps_other_syrups(self):
+    def test_exhausted_raisins_keeps_popping_boba(self):
         status = self.call("status")[1]
         config = status["config"]
-        config["groups"][2][0]["stock"] = 0
-        config["groups"][2][1]["stock"] = 10
+        config["groups"][2][0]["stock"] = 10
         self.call("save", {"config": config, "revision": status["revision"]})
         drinks = [self.call("draw", {"id": secrets.token_hex(20)})[1]["draw"] for _ in range(11)]
-        self.assertTrue(all(d["ingredients"][2] == "草莓糖浆" for d in drinks[:10]))
-        self.assertEqual(drinks[10]["ingredients"][2], "香草糖浆")
+        self.assertTrue(all(d["ingredients"][2] == "葡萄干" for d in drinks[:10]))
+        self.assertEqual(drinks[10]["ingredients"][2], "爆爆珠")
     def test_demo_and_claim_do_not_double_debit(self):
         before = self.call("status")[1]
         self.assertTrue(self.call("demo", {"win": True}, {})[1]["draw"]["win"])
@@ -114,11 +113,47 @@ class GameTests(unittest.TestCase):
         self.assertEqual(self.call("login", {"password": "attacker-password"}, {})[0], 503)
     def test_bans_and_validation(self):
         config = copy.deepcopy(self.config)
-        config["blocked"] = ["牛奶|草莓糖浆"]
-        self.assertFalse(any(combo[0] == 2 and combo[2] == 1 for combo, _ in combinations(config)))
+        config["blocked"] = ["玫瑰花碎|芒果"]
+        self.assertFalse(any(combo[0] == 0 and combo[3] == 1 for combo, _ in combinations(config)))
         status = self.call("status")[1]
         config["groups"][0][0]["stock"] = -1
         self.assertEqual(self.call("save", {"config": config, "revision": status["revision"]})[0], 400)
+    def test_legacy_menu_migrates_without_refilling_badges_or_losing_receipts(self):
+        legacy_groups = [["气泡水", "矿泉水", "牛奶"], ["珍珠", "椰果", "红豆"],
+                         ["薄荷糖浆", "草莓糖浆", "香草糖浆", "太妃糖浆"], ["玫瑰碎", "可可粉"]]
+        with self.store.transaction() as (_, state):
+            state.pop("catalogVersion", None)
+            state["config"]["groups"] = [[{"name": name, "stock": 17, "weight": 2, "enabled": True} for name in row] for row in legacy_groups]
+            state["config"]["paused"] = False
+            state["config"]["badgeStock"] = 13
+            state["config"]["blocked"] = ["玫瑰碎|红豆", "牛奶|草莓糖浆"]
+            state["draws"] = [{"id": f"legacy-receipt-{i:020d}", "number": i+1, "win": True,
+                               "ingredients": ["牛奶", "红豆", "香草糖浆", "可可粉"],
+                               "drinkClaimed": i == 0, "badgeClaimed": False} for i in range(5)]
+        before_revision = self.store.connect().execute("SELECT revision FROM clinico_event_state").fetchone()[0]
+        snapshot = self.call("status")[1]
+        self.assertEqual(snapshot["revision"], before_revision + 1)
+        self.assertEqual(len(snapshot["draws"]), 5)
+        self.assertTrue(snapshot["draws"][0]["drinkClaimed"])
+        self.assertEqual(snapshot["badges"], 13)
+        self.assertTrue(snapshot["config"]["paused"])
+        self.assertEqual([[v["name"] for v in row] for row in snapshot["config"]["groups"]],
+                         [["玫瑰花碎", "山楂碎"], ["红豆", "椰果"], ["葡萄干", "爆爆珠"], ["芋圆", "芒果", "哈密瓜", "菠萝"]])
+        self.assertEqual(snapshot["config"]["groups"][0][0]["stock"], 17)
+        self.assertEqual(snapshot["config"]["groups"][1][0]["stock"], 17)
+        self.assertEqual(snapshot["config"]["groups"][2][0]["stock"], 0)
+        self.assertEqual(snapshot["config"]["blocked"], ["玫瑰花碎|红豆"])
+        again = self.call("status")[1]
+        self.assertEqual(again["revision"], snapshot["revision"])
+        self.assertEqual(again["badges"], 13)
+        self.assertEqual(self.call("save", {"config": again["config"], "revision": again["revision"]})[0], 200)
+
+    def test_four_fruit_menu_has_exactly_32_recipes(self):
+        values = combinations(self.config)
+        self.assertEqual(len(values), 32)
+        result = self.call("demo", {}, {})[1]["draw"]
+        self.assertEqual(result["ingredients"], ["玫瑰花碎", "红豆", "葡萄干", "芋圆"])
+
     def test_login_rate_limit_is_committed(self):
         for _ in range(5):
             self.assertEqual(self.call("login", {"password": "bad"}, {})[0], 401)

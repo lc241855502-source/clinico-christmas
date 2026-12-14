@@ -13,9 +13,10 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-LABELS = [["气泡水", "矿泉水", "牛奶"], ["珍珠", "椰果", "红豆"],
-          ["薄荷糖浆", "草莓糖浆", "香草糖浆", "太妃糖浆"], ["玫瑰碎", "可可粉"]]
-LUCK = ["圣诞好运", "快乐加满", "灵感满杯", "好运常伴"]
+LABELS = [["玫瑰花碎", "山楂碎"], ["红豆", "椰果"],
+          ["葡萄干", "爆爆珠"], ["芋圆", "芒果", "哈密瓜", "菠萝"]]
+LUCK = ["圣诞好运", "快乐加满", "好事成双", "好运常伴"]
+CATALOG_VERSION = "four-fruit-soup-v1"
 BADGE_LIMIT = 20
 ODDS = 20
 
@@ -28,7 +29,7 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 def initial_state():
-    return {"config": {"groups": [[{"name": name, "stock": 0, "weight": 1, "enabled": True} for name in group] for group in LABELS],
+    return {"catalogVersion": CATALOG_VERSION, "config": {"groups": [[{"name": name, "stock": 0, "weight": 1, "enabled": True} for name in group] for group in LABELS],
                        "badgeStock": 20, "odds": 20, "paused": True, "limit": 200, "blocked": []},
             "draws": [], "audit": [], "failures": 0, "lockedUntil": 0}
 
@@ -102,6 +103,37 @@ def validate_config(raw, state):
     return {"groups": groups, "badgeStock": raw["badgeStock"], "odds": 20, "limit": raw["limit"],
             "paused": raw["paused"], "blocked": list(dict.fromkeys(blocked))}
 
+def migrate_catalog(state):
+    """Keep historical receipts/awards; move surviving ingredients by name, never invent stock."""
+    if state.get("catalogVersion") == CATALOG_VERSION:
+        return False
+    config = state["config"]
+    aliases = {"玫瑰碎": "玫瑰花碎"}
+    old = {aliases.get(value["name"], value["name"]): value
+           for group in config["groups"] for value in group}
+    groups = []
+    for names in LABELS:
+        group = []
+        for name in names:
+            previous = old.get(name, {})
+            group.append({"name": name, "stock": previous.get("stock", 0),
+                          "weight": previous.get("weight", 1), "enabled": previous.get("enabled", True)})
+        groups.append(group)
+    config["groups"] = groups
+    valid_names = set(sum(LABELS, []))
+    blocked = []
+    for pair in config.get("blocked", []):
+        names = [aliases.get(name, name) for name in pair.split("|")]
+        if len(names) == 2 and len(set(names)) == 2 and set(names).issubset(valid_names):
+            blocked.append("|".join(names))
+    config["blocked"] = list(dict.fromkeys(blocked))
+    config["paused"] = True
+    config["odds"] = ODDS
+    config["badgeStock"] = min(config["badgeStock"], available_awards(state))
+    state["catalogVersion"] = CATALOG_VERSION
+    audit(state, "更新为圣诞四果汤配料；保留历史记录和奖池，新增配料库存为0，请核对库存后开放活动")
+    return True
+
 class Store:
     def __init__(self, path=".runtime/event.sqlite3", database_url="", event_key="christmas2026"):
         self.path, self.database_url, self.event_key = str(path), database_url, event_key
@@ -148,7 +180,8 @@ class Store:
             revision, encoded = row
             state = json.loads(encoded)
             original = json.dumps(state, sort_keys=True, ensure_ascii=False)
-            yield revision, state
+            migrated = migrate_catalog(state)
+            yield revision + int(migrated), state
             if json.dumps(state, sort_keys=True, ensure_ascii=False) != original:
                 sql = f"UPDATE clinico_event_state SET revision={placeholder}, payload={placeholder} WHERE event_key={placeholder}"
                 connection.execute(sql, (revision + 1, json.dumps(state, ensure_ascii=False), self.event_key))
@@ -204,7 +237,7 @@ class GameService:
             elif config["paused"]:
                 reason = "活动暂未开放"
             elif len(state["draws"]) >= config["limit"]:
-                reason = "本场特调已全部抽完"
+                reason = "本场四果汤已全部抽完"
             elif not combinations(config):
                 reason = "一类配料已用完或搭配受限，请联系工作人员补货"
             result = {"setup": False, "admin": admin, "kiosk": kiosk, "ready": not reason, "reason": reason,

@@ -1,7 +1,7 @@
-export const GROUPS = ['饮品基底','饮品小料','风味糖浆','杯顶点缀'];
-export const LABELS = [['气泡水','矿泉水','牛奶'],['珍珠','椰果','红豆'],['薄荷糖浆','草莓糖浆','香草糖浆','太妃糖浆'],['玫瑰碎','可可粉']];
-export const LUCK = ['圣诞好运','快乐加满','灵感满杯','好运常伴'];
-export const PATTERNS = ['周年彩虹','圣诞树','圣诞铃铛','礼物盒','冬日雪花'];
+export const GROUPS = ['花果小料','绵甜小料','趣味小料','鲜果芋圆'];
+export const LABELS = [['玫瑰花碎','山楂碎'],['红豆','椰果'],['葡萄干','爆爆珠'],['芋圆','芒果','哈密瓜','菠萝']];
+export const LUCK = ['圣诞好运','快乐加满','好事成双','好运常伴'];
+export const PATTERNS = ['科林集团','圣诞树','圣诞铃铛','礼物盒','冬日雪花'];
 export type Ingredient = { name: string; stock: number; weight: number; enabled: boolean };
 export type Config = { groups: Ingredient[][]; badgeStock: number; odds: number; paused: boolean; limit: number; blocked: string[] };
 export type Draw = { id: string; number: number; time: string; ingredients: string[]; luck: string; patterns: number[]; win: boolean; drinkClaimed: boolean; badgeClaimed: boolean };

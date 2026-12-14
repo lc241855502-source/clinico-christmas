@@ -10,7 +10,7 @@ import streamlit.components.v1 as components
 from engine import GameService, Store
 
 ROOT = Path(__file__).resolve().parent
-st.set_page_config(page_title="科林圣诞盲盒特调", page_icon="🎄", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="圣诞四果汤盲盒 · 科林集团", page_icon="🎄", layout="wide", initial_sidebar_state="collapsed")
 st.markdown("""<style>
 header[data-testid="stHeader"], [data-testid="stToolbar"], footer {display:none!important;}
 .block-container {padding:0!important;max-width:100%!important;}
