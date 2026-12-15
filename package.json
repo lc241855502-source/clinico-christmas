@@ -2,7 +2,7 @@
   "name": "clinico-christmas-streamlit",
   "private": true,
   "scripts": {
-    "build:web": "esbuild frontend/src/main.tsx --bundle --define:PREVIEW_BUILD=false --minify --jsx=automatic --outfile=frontend/app.js"
+    "build:web": "esbuild frontend/src/main.tsx --bundle --minify --jsx=automatic --outfile=frontend/app.js"
   },
   "dependencies": {
     "react": "19.2.6",

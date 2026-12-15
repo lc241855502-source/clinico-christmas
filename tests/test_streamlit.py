@@ -23,7 +23,7 @@ class StreamlitTests(unittest.TestCase):
                     self.assertFalse(app.exception)
                     response=app.session_state['clinico_latest_response']
                     self.assertEqual(response['status'],200)
-                    self.assertEqual(response['data']['menuVersion'],'four-fruit-direct-v3-unlimited')
+                    self.assertEqual(response['data']['menuVersion'],'four-fruit-challenge-v4')
                     if action=='draw':self.assertIn(response['data']['draw']['ingredients'][0],['玫瑰花碎','山楂碎'])
 
 if __name__=='__main__':unittest.main()

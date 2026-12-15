@@ -1,4 +1,4 @@
-"""Direct Christmas four-fruit draws: no stock, no trial mode, no badge cap."""
+"""Christmas four-fruit draws and server-settled bonus challenges: no stock, no trial mode, no badge cap."""
 from __future__ import annotations
 import json
 import re
@@ -12,30 +12,22 @@ from pathlib import Path
 LABELS = [["玫瑰花碎", "山楂碎"], ["红豆", "椰果"],
           ["葡萄干", "爆爆珠", "芋圆"], ["芒果", "哈密瓜", "菠萝"]]
 LUCK = ["圣诞好运", "快乐加满", "好事成双", "好运常伴"]
-CATALOG_VERSION = "four-fruit-direct-v3-unlimited"
-MIN_GAP, MAX_GAP = 3, 5
-ODDS = 200 // (MIN_GAP + MAX_GAP)  # long-run percentage, not a per-draw probability
+CATALOG_VERSION = "four-fruit-challenge-v4"
+GAME_COUNT = 4
+POSITIONS = 5
 
 def event_config():
-    return {"odds": ODDS, "badgeInterval": [MIN_GAP, MAX_GAP]}
+    return {"triggerPercent": 30, "games": GAME_COUNT, "positions": POSITIONS}
 
-def badge_due(draws, randbelow=secrets.randbelow):
-    """Choose uniformly among the remaining eligible gaps, under the event lock.
-
-    Conditional chances for draws 3, 4, 5 are 1/3, 1/2, 1.
-    Each gap therefore has probability 1/3 and the mean gap is four draws.
-    Reading the last four results also handles restarts and the old event history.
-    """
-    gap = 1
-    for previous in reversed(draws[-(MAX_GAP - 1):]):
-        if previous.get("win"):
-            break
-        gap += 1
-    if gap < MIN_GAP:
-        return False
-    if gap >= MAX_GAP:
-        return True
-    return randbelow(MAX_GAP - gap + 1) == 0
+def public_draw(draw):
+    """Never expose the losing position until the first choice is committed."""
+    result = {**draw, "menuVersion": CATALOG_VERSION}
+    challenge = draw.get("round")
+    if challenge:
+        result["round"] = dict(challenge)
+        if "choice" not in challenge:
+            result["round"].pop("blank")
+    return result
 
 
 class GameError(Exception):
@@ -55,19 +47,21 @@ def migrate_catalog(state):
     state["catalogVersion"] = CATALOG_VERSION
     state["config"] = event_config()
     state.setdefault("draws", [])
-    state["audit"] = [{"time": now(), "action": "全场每 3～5 次抽取送出一枚徽章，长期平均中奖率 25%，徽章不限量"}, *state.get("audit", [])][:300]
+    state["audit"] = [{"time": now(), "action": "五连同款开启圣诞小游戏，挑战成功后发放徽章"}, *state.get("audit", [])][:300]
     return True
 
-def pick_draw(number, draw_id, *, win, rng=None):
+def pick_draw(number, draw_id, *, rng=None, randbelow=secrets.randbelow):
     rng = rng or (lambda: secrets.randbelow(2**53) / 2**53)
     ingredients = [group[min(len(group)-1, int(rng()*len(group)))] for group in LABELS]
     patterns = [min(4, int(rng()*5)) for _ in range(5)]
-    if win:
+    challenge = None
+    if randbelow(100) < event_config()["triggerPercent"]:
+        challenge = {"kind": randbelow(GAME_COUNT), "blank": randbelow(POSITIONS)}
         patterns = [patterns[0]]*5
     elif len(set(patterns)) == 1:
         patterns[4] = (patterns[0]+1+min(3, int(rng()*4)))%5
     return {"id": draw_id, "number": number, "time": now(), "ingredients": ingredients,
-            "luck": LUCK[min(len(LUCK)-1,int(rng()*len(LUCK)))], "patterns": patterns, "win": bool(win),
+            "luck": LUCK[min(len(LUCK)-1,int(rng()*len(LUCK)))], "patterns": patterns, "win": False, "round": challenge,
             "drinkClaimed": False, "badgeClaimed": False, "menuVersion": CATALOG_VERSION}
 
 class Store:
@@ -129,32 +123,43 @@ class Store:
             connection.close()
 
 class GameService:
-    def __init__(self, store, rng=None, badge_randbelow=secrets.randbelow):
-        self.badge_randbelow = badge_randbelow
+    def __init__(self, store, rng=None, randbelow=secrets.randbelow):
+        self.randbelow = randbelow
         self.store, self.rng = store, rng
 
     def handle(self, action, data, session=None):
         try:
             if not isinstance(data, dict):
                 raise GameError("请求格式不正确")
-            if action not in ("status", "draw"):
+            if action not in ("status", "draw", "choose"):
                 raise GameError("页面已更新，请刷新后直接拉霸。")
             with self.store.transaction() as (revision, state):
                 if action == "status":
                     result = {"ready": True, "count": len(state["draws"]),
-                              "awarded": sum(bool(d.get("win")) for d in state["draws"]), "odds": ODDS,
-                              "badgeInterval": [MIN_GAP, MAX_GAP],
+                              "awarded": sum(bool(d.get("win")) for d in state["draws"]),
                               "labels": LABELS, "menuVersion": CATALOG_VERSION}
                 else:
                     draw_id = data.get("id", "")
                     if not isinstance(draw_id, str) or not re.fullmatch(r"[A-Za-z0-9-]{20,80}",draw_id):
                         raise GameError("抽取编号无效")
                     draw = next((d for d in state["draws"] if d["id"] == draw_id),None)
-                    if draw is None:
-                        win = badge_due(state["draws"], self.badge_randbelow)
-                        draw = pick_draw(len(state["draws"])+1, draw_id, win=win, rng=self.rng)
+                    if action == "choose":
+                        choice = data.get("choice")
+                        if type(choice) is not int or not 0 <= choice < POSITIONS:
+                            raise GameError("请重新选择有效的位置")
+                        if draw is None or not draw.get("round"):
+                            raise GameError("找不到这局挑战，请重新开盒。", 404)
+                        challenge = draw["round"]
+                        # The transaction serializes retries and concurrent submissions.
+                        if "choice" not in challenge:
+                            challenge["choice"] = choice
+                            draw["win"] = choice != challenge["blank"]
+                            challenge["settledAt"] = now()
+                    elif draw is None:
+                        draw = pick_draw(len(state["draws"])+1, draw_id,
+                                         rng=self.rng, randbelow=self.randbelow)
                         state["draws"].append(draw)
-                    result = {"draw": draw, "menuVersion": CATALOG_VERSION}
+                    result = {"draw": public_draw(draw), "menuVersion": CATALOG_VERSION}
             return 200, result
         except GameError as error:
             return error.status,{"error": str(error)}

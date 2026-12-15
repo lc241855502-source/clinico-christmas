@@ -165,7 +165,7 @@ export function Particles({prize=false}:{prize?:boolean}){
  return <canvas className="particles" ref={ref} aria-hidden="true"/>;
 }
 
-export function PrizeShow({draw,preview,close}:{draw:Draw;preview:boolean;close:()=>void}){
+export function PrizeShow({draw,close}:{draw:Draw;close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{
   const node=ref.current!;
@@ -186,8 +186,8 @@ export function PrizeShow({draw,preview,close}:{draw:Draw;preview:boolean;close:
    <div className="matches" aria-label="五个相同图案">
     {draw.patterns.map((n,i)=><div key={i} style={{animationDelay:(.38+i*.115)+'s'}}><SymbolArt n={n}/></div>)}
    </div>
-   <p>{preview?'仅供预演 · 不计入抽取':'第 '+draw.number+' 碗四果汤　✦　'+draw.luck}</p>
-   <button className="claim" onClick={close} autoFocus>{preview?'结束预演':'收下圣诞好运'}</button>
+   <p>{'第 '+draw.number+' 碗四果汤　✦　'+draw.luck}</p>
+   <button className="claim" onClick={close} autoFocus>收下圣诞好运</button>
   </div>
   <button className="close" aria-label="关闭" onClick={close}><Icon name="close"/></button>
  </dialog>
