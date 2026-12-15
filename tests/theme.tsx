@@ -15,7 +15,8 @@ for(const a of LABELS[0])for(const b of LABELS[1])for(const c of LABELS[2])for(c
  count++;
 }
 assert.equal(count,36);
-for(const [w,h] of [[1920,1080],[1366,768],[1280,720],[1024,600]]){
- const scale=fitScale(w,h-54);assert(STAGE_WIDTH*scale<=w+.001);assert(STAGE_HEIGHT*scale<=h-54+.001);
+for(const [w,h] of [[2560,1080],[1920,1080],[1440,900],[1366,768],[1280,720],[1024,768],[1024,600]]){
+ const bar=Math.max(50,Math.min(94,h*.078));
+ const scale=fitScale(w,h-bar);assert(STAGE_WIDTH*scale<=w+.001);assert(STAGE_HEIGHT*scale<=h-bar+.001);
 }
 console.log('PASS: exact menu, 36 matching soup illustrations, 172 BPM, corporate branding and single-screen fit');

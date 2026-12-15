@@ -92,7 +92,7 @@ export class ChristmasSound {
  }
  stopSpin(){if(this.spinTimer)clearTimeout(this.spinTimer);this.spinTimer=null;}
  reveal(index:number){if(!this.ctx)return;const i=Math.max(0,Math.min(4,index));const t=this.ctx.currentTime+.01;this.bell(STOP_PITCHES[i],t,STOP_LEVELS[i],'effects',.25+i*.065);this.voice(STOP_PITCHES[i]/2,t,.08,STOP_LEVELS[i]*.32,'triangle','effects');if(i>=3)this.hiss(t,.07,.03+i*.009,'effects');}
- ordinaryResult(){if(!this.ctx)return;this.stopSpin();const t=this.ctx.currentTime+.02;this.bell(784,t,.10,'effects',.5);this.bell(1046.5,t+.14,.12,'effects',.65);this.restoreMusic(t+.55);}
+ ordinaryResult(){if(!this.ctx)return;this.stopSpin();const t=this.ctx.currentTime+.02;this.bell(784,t,.10,'effects',.5);this.bell(1046.5,t+.14,.12,'effects',.65);[76,79,84,88].forEach((n,i)=>this.bell(frequency(n),t+.58+i*.13,.085,'effects',.46));this.restoreMusic(t+1.04);}
  jackpot(){
   if(!this.ctx)return;this.stopSpin();this.cancel('effects');const t=this.ctx.currentTime+.035;
   if(this.duck){this.duck.gain.cancelScheduledValues(t);this.duck.gain.setValueAtTime(.1,t);}

@@ -17,7 +17,8 @@ header[data-testid="stHeader"],[data-testid="stToolbar"],footer{display:none!imp
 [data-testid="stVerticalBlock"]{gap:0!important}
 html,body,[data-testid="stAppViewContainer"],[data-testid="stMain"]{overflow:hidden!important}
 [data-testid="stElementContainer"]:has(iframe){margin:0!important}
-iframe{border:0;display:block}
+[data-testid="stElementContainer"] div:has(> iframe){line-height:0!important}
+iframe{border:0;display:block!important;vertical-align:top}
 </style>''',unsafe_allow_html=True)
 
 def setting(name,default=""):

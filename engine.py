@@ -13,7 +13,30 @@ LABELS = [["玫瑰花碎", "山楂碎"], ["红豆", "椰果"],
           ["葡萄干", "爆爆珠", "芋圆"], ["芒果", "哈密瓜", "菠萝"]]
 LUCK = ["圣诞好运", "快乐加满", "好事成双", "好运常伴"]
 CATALOG_VERSION = "four-fruit-direct-v3-unlimited"
-ODDS = 25
+MIN_GAP, MAX_GAP = 3, 5
+ODDS = 200 // (MIN_GAP + MAX_GAP)  # long-run percentage, not a per-draw probability
+
+def event_config():
+    return {"odds": ODDS, "badgeInterval": [MIN_GAP, MAX_GAP]}
+
+def badge_due(draws, randbelow=secrets.randbelow):
+    """Choose uniformly among the remaining eligible gaps, under the event lock.
+
+    Conditional chances for draws 3, 4, 5 are 1/3, 1/2, 1.
+    Each gap therefore has probability 1/3 and the mean gap is four draws.
+    Reading the last four results also handles restarts and the old event history.
+    """
+    gap = 1
+    for previous in reversed(draws[-(MAX_GAP - 1):]):
+        if previous.get("win"):
+            break
+        gap += 1
+    if gap < MIN_GAP:
+        return False
+    if gap >= MAX_GAP:
+        return True
+    return randbelow(MAX_GAP - gap + 1) == 0
+
 
 class GameError(Exception):
     def __init__(self, message, status=400):
@@ -24,21 +47,20 @@ def now():
     return datetime.now(timezone.utc).isoformat()
 
 def initial_state():
-    return {"catalogVersion": CATALOG_VERSION, "config": {"odds": ODDS}, "draws": [], "audit": []}
+    return {"catalogVersion": CATALOG_VERSION, "config": event_config(), "draws": [], "audit": []}
 
 def migrate_catalog(state):
-    if state.get("catalogVersion") == CATALOG_VERSION and state.get("config") == {"odds": ODDS}:
+    if state.get("catalogVersion") == CATALOG_VERSION and state.get("config") == event_config():
         return False
     state["catalogVersion"] = CATALOG_VERSION
-    state["config"] = {"odds": ODDS}
+    state["config"] = event_config()
     state.setdefault("draws", [])
-    state["audit"] = [{"time": now(), "action": "切换四果汤直接抽取：芋圆第三格、无需配料库存、25%中奖、徽章不限量"}, *state.get("audit", [])][:300]
+    state["audit"] = [{"time": now(), "action": "全场每 3～5 次抽取送出一枚徽章，长期平均中奖率 25%，徽章不限量"}, *state.get("audit", [])][:300]
     return True
 
-def pick_draw(number, draw_id, rng=None):
+def pick_draw(number, draw_id, *, win, rng=None):
     rng = rng or (lambda: secrets.randbelow(2**53) / 2**53)
     ingredients = [group[min(len(group)-1, int(rng()*len(group)))] for group in LABELS]
-    win = rng()*100 < ODDS
     patterns = [min(4, int(rng()*5)) for _ in range(5)]
     if win:
         patterns = [patterns[0]]*5
@@ -107,7 +129,8 @@ class Store:
             connection.close()
 
 class GameService:
-    def __init__(self, store, rng=None):
+    def __init__(self, store, rng=None, badge_randbelow=secrets.randbelow):
+        self.badge_randbelow = badge_randbelow
         self.store, self.rng = store, rng
 
     def handle(self, action, data, session=None):
@@ -120,6 +143,7 @@ class GameService:
                 if action == "status":
                     result = {"ready": True, "count": len(state["draws"]),
                               "awarded": sum(bool(d.get("win")) for d in state["draws"]), "odds": ODDS,
+                              "badgeInterval": [MIN_GAP, MAX_GAP],
                               "labels": LABELS, "menuVersion": CATALOG_VERSION}
                 else:
                     draw_id = data.get("id", "")
@@ -127,7 +151,8 @@ class GameService:
                         raise GameError("抽取编号无效")
                     draw = next((d for d in state["draws"] if d["id"] == draw_id),None)
                     if draw is None:
-                        draw = pick_draw(len(state["draws"])+1,draw_id,self.rng)
+                        win = badge_due(state["draws"], self.badge_randbelow)
+                        draw = pick_draw(len(state["draws"])+1, draw_id, win=win, rng=self.rng)
                         state["draws"].append(draw)
                     result = {"draw": draw, "menuVersion": CATALOG_VERSION}
             return 200, result

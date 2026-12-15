@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-export const STAGE_WIDTH=1600;
-export const STAGE_HEIGHT=970;
+export const STAGE_WIDTH=1160;
+export const STAGE_HEIGHT=850;
 export function fitScale(width:number,height:number){return Math.max(0,Math.min(width/STAGE_WIDTH,height/STAGE_HEIGHT));}
 export function AutoFitStage({children}:{children:ReactNode}) {
  const ref=useRef<HTMLDivElement>(null);const [scale,setScale]=useState(0);

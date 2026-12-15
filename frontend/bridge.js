@@ -7,7 +7,7 @@
   const send = (type, extra = {}) => parent.postMessage({isStreamlitMessage: true, type, ...extra}, '*');
   function fit() {
     let height = 720;
-    try { height = parent.innerHeight - 4; } catch { height = screen.availHeight * .8; }
+    try { height = parent.innerHeight; } catch { height = screen.availHeight * .8; }
     send('streamlit:setFrameHeight', {height: Math.max(240, Math.floor(height))});
   }
   function next() {
